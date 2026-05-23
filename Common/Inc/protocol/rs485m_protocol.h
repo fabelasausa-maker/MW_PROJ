@@ -1,0 +1,214 @@
+#pragma once
+
+/*
+ * Shared RS485 master/slave protocol definitions.
+ * Keep this file as the single source of truth for frame layout, command IDs,
+ * result codes, status payload offsets, and common flag values.
+ */
+
+#define RS485M_SOF0            0xAAu
+#define RS485M_SOF1            0x55u
+#define RS485M_RESP_MASK       0x80u
+#define RS485M_MAX_PAYLOAD     128u
+
+#define RS485M_NODE_X          0x00u
+#define RS485M_NODE_Z          0x11u
+#define RS485M_NODE_COUNT      2u
+
+#define RS485M_FRAME_SOF_LEN           2u
+#define RS485M_FRAME_META_LEN          4u
+#define RS485M_FRAME_CRC_LEN           2u
+#define RS485M_FRAME_OVERHEAD          (RS485M_FRAME_SOF_LEN + RS485M_FRAME_META_LEN + RS485M_FRAME_CRC_LEN)
+#define RS485M_FRAME_OFF_ADDR          2u
+#define RS485M_FRAME_OFF_CMD           3u
+#define RS485M_FRAME_OFF_SEQ           4u
+#define RS485M_FRAME_OFF_LEN           5u
+#define RS485M_FRAME_OFF_PAYLOAD       6u
+
+#define RS485M_STATE_DISABLED   0x00u
+#define RS485M_STATE_IDLE       0x01u
+#define RS485M_STATE_CONTINUOUS 0x02u
+#define RS485M_STATE_MOVE       0x03u
+#define RS485M_STATE_HOMING     0x04u
+#define RS485M_STATE_FAULT      0x05u
+#define RS485M_STATE_SHAKE      0x06u
+
+#define RS485M_FAULT_NONE         0x00u
+#define RS485M_FAULT_HOME_TIMEOUT 0x01u
+#define RS485M_FAULT_ENCODER_SLIP 0x02u
+
+typedef enum {
+  RS485M_CMD_GET_STATUS = 0x01u,
+  RS485M_CMD_SET_ENABLE = 0x02u,
+  RS485M_CMD_SET_DIR    = 0x03u,
+  RS485M_CMD_SET_MICRO  = 0x04u,
+  RS485M_CMD_SET_MOTION = 0x05u,
+  RS485M_CMD_MOVE_REL   = 0x06u,
+  RS485M_CMD_RUN        = 0x07u,
+  RS485M_CMD_HOME       = 0x08u,
+  RS485M_CMD_STOP       = 0x09u,
+  RS485M_CMD_CLEAR_FAULT= 0x0Au,
+  RS485M_CMD_SET_POS    = 0x0Bu,
+  RS485M_CMD_ESTOP      = 0x0Cu,
+  RS485M_CMD_MOVE_ABS   = 0x0Du,
+  RS485M_CMD_SYNC_POS_FROM_ENCODER = 0x0Eu,
+  RS485M_CMD_TEACH_MODE = 0x0Fu,
+  RS485M_CMD_SET_FREQ   = 0x10u,
+  RS485M_CMD_SET_RPM    = 0x11u,
+  RS485M_CMD_SET_SLIP_DETECT = 0x12u,
+  RS485M_CMD_GET_DIAG = 0x13u,
+  RS485M_CMD_CLEAR_DIAG = 0x14u,
+  RS485M_CMD_GET_CFG = 0x15u,
+  RS485M_CMD_SAVE_CFG = 0x16u,
+  RS485M_CMD_SHAKE    = 0x17u,
+  RS485M_CMD_SET_HOME_MOTION = 0x18u
+} rs485m_cmd_t;
+
+typedef enum {
+  RS485M_RES_OK          = 0u,
+  RS485M_RES_BAD_CMD     = 1u,
+  RS485M_RES_BAD_LEN     = 2u,
+  RS485M_RES_BAD_ARG     = 3u,
+  RS485M_RES_BUSY        = 4u,
+  RS485M_RES_NOT_ENABLED = 5u,
+  RS485M_RES_FAULT       = 6u,
+  RS485M_RES_NOT_HOMED   = 7u,
+  RS485M_RES_NO_ENCODER_REF = 8u
+} rs485m_result_t;
+
+typedef enum {
+  RS485M_BUSY_NONE = 0u,
+  RS485M_BUSY_SAME_TARGET = 1u,
+  RS485M_BUSY_OTHER_TARGET = 2u,
+  RS485M_BUSY_HOMING = 3u,
+  RS485M_BUSY_SHAKING = 4u,
+  RS485M_BUSY_CONTINUOUS = 5u,
+  RS485M_BUSY_NOT_READY = 6u
+} rs485m_busy_reason_t;
+
+#define RS485M_TEACH_EXIT_DISCARD 0x00u
+#define RS485M_TEACH_ENTER        0x01u
+#define RS485M_TEACH_EXIT_SYNC    0x02u
+
+#define RS485M_WARN_NONE             0x00u
+#define RS485M_WARN_SLIP_ALERT       0x01u
+#define RS485M_WARN_ENCODER_ERROR    0x02u
+#define RS485M_WARN_SLIP_PI_ACTIVE   0x04u
+#define RS485M_WARN_SLIP_SLOWDOWN    RS485M_WARN_SLIP_PI_ACTIVE
+
+#define RS485M_EXT_SLIP_LEVEL        0u
+#define RS485M_EXT_SLIP_CORR_PCT     1u
+#define RS485M_EXT_SLIP_ERR_LO       2u
+#define RS485M_EXT_SLIP_ERR_HI       3u
+
+#define RS485M_SLIP_LEVEL_NONE       0x00u
+#define RS485M_SLIP_LEVEL_WARN       0x01u
+#define RS485M_SLIP_LEVEL_PI         0x02u
+
+#define RS485M_FLAG_ENABLED           0x01u
+#define RS485M_FLAG_DIR               0x02u
+#define RS485M_FLAG_HOMED             0x04u
+#define RS485M_FLAG_TEACH_MODE        0x08u
+#define RS485M_FLAG_ZERO_ACTIVE       0x10u
+#define RS485M_FLAG_ZERO_RAW          0x20u
+#define RS485M_FLAG_ENCODER_VALID     0x40u
+#define RS485M_FLAG_ENCODER_REF_VALID 0x80u
+
+#define RS485M_REQ_LEN_NONE            0u
+#define RS485M_REQ_LEN_U8              1u
+#define RS485M_REQ_LEN_I32             4u
+#define RS485M_REQ_LEN_U32             4u
+#define RS485M_REQ_LEN_SET_MOTION      36u
+#define RS485M_REQ_LEN_SET_HOME_MOTION 20u
+#define RS485M_REQ_LEN_SHAKE           12u
+
+#define RS485M_REQ_OFF_U8               0u
+#define RS485M_REQ_OFF_I32              0u
+#define RS485M_REQ_OFF_U32              0u
+#define RS485M_MOTION_OFF_CRUISE_HZ           0u
+#define RS485M_MOTION_OFF_START_HZ            4u
+#define RS485M_MOTION_OFF_ACC_HZ_PER_S        8u
+#define RS485M_MOTION_OFF_DEC_HZ_PER_S        12u
+#define RS485M_MOTION_OFF_SHORT_THRESHOLD     16u
+#define RS485M_MOTION_OFF_SHORT_CRUISE_HZ     20u
+#define RS485M_MOTION_OFF_SHORT_START_HZ      24u
+#define RS485M_MOTION_OFF_SHORT_ACC_HZ_PER_S  28u
+#define RS485M_MOTION_OFF_SHORT_DEC_HZ_PER_S  32u
+#define RS485M_HOME_MOTION_OFF_RELEASE_HZ       0u
+#define RS485M_HOME_MOTION_OFF_FAST_HZ          4u
+#define RS485M_HOME_MOTION_OFF_BACKOFF_HZ       8u
+#define RS485M_HOME_MOTION_OFF_SLOW_HZ          12u
+#define RS485M_HOME_MOTION_OFF_TIMEOUT_MS       16u
+#define RS485M_SHAKE_OFF_AMP_STEPS      0u
+#define RS485M_SHAKE_OFF_PEAK_HZ        4u
+#define RS485M_SHAKE_OFF_DURATION_MS    8u
+
+#define RS485M_STATUS_EXT_LEN          4u
+#define RS485M_STATUS_PAYLOAD_LEN      60u
+#define RS485M_CFG_PAYLOAD_LEN         68u
+#define RS485M_LAST_ERROR_ENCODED_LEN  9u
+#define RS485M_DIAG_COMM_U32_COUNT     15u
+#define RS485M_DIAG_MOTOR_U32_COUNT    12u
+#define RS485M_DIAG_PAYLOAD_LEN        (1u + RS485M_DIAG_COMM_U32_COUNT * 4u + RS485M_DIAG_MOTOR_U32_COUNT * 4u + 2u * RS485M_LAST_ERROR_ENCODED_LEN)
+#define RS485M_DIAG_OFF_HOME_PHASE     RS485M_DIAG_PAYLOAD_LEN
+#define RS485M_DIAG_PAYLOAD_LEN_WITH_HOME_PHASE (RS485M_DIAG_PAYLOAD_LEN + 1u)
+
+#define RS485M_HOME_PHASE_IDLE         0u
+#define RS485M_HOME_PHASE_RELEASE      1u
+#define RS485M_HOME_PHASE_SEEK_FAST    2u
+#define RS485M_HOME_PHASE_BACKOFF      3u
+#define RS485M_HOME_PHASE_SEEK_SLOW    4u
+
+#define RS485M_STATUS_OFF_RESULT               0u
+#define RS485M_STATUS_OFF_STATE                1u
+#define RS485M_STATUS_OFF_FLAGS                2u
+#define RS485M_STATUS_OFF_WARN                 3u
+#define RS485M_STATUS_OFF_MICRO                4u
+#define RS485M_STATUS_OFF_FAULT                5u
+#define RS485M_STATUS_OFF_ENCODER_STATUS       6u
+#define RS485M_STATUS_OFF_EXT                  7u
+#define RS485M_STATUS_OFF_ENCODER_RAW_ANGLE    11u
+#define RS485M_STATUS_OFF_POSITION_STEPS       13u
+#define RS485M_STATUS_OFF_CURRENT_FREQ_HZ      17u
+#define RS485M_STATUS_OFF_TARGET_FREQ_HZ       21u
+#define RS485M_STATUS_OFF_MOVE_REMAINING       25u
+#define RS485M_STATUS_OFF_LAST_DONE_STEPS      29u
+#define RS485M_STATUS_OFF_ENCODER_TOTAL        33u
+#define RS485M_STATUS_OFF_ENCODER_RELATIVE     37u
+#define RS485M_STATUS_OFF_MANUAL_STEPS_EST     41u
+#define RS485M_STATUS_OFF_SLIP_DETECT_ENABLED  45u
+#define RS485M_STATUS_OFF_ACTIVE_MOTION_ID     46u
+#define RS485M_STATUS_OFF_DONE_MOTION_ID       50u
+#define RS485M_STATUS_OFF_MOTION_TARGET_STEPS  54u
+#define RS485M_STATUS_OFF_ACTIVE_MOTION_CMD    58u
+#define RS485M_STATUS_OFF_BUSY_REASON          59u
+
+#define RS485M_CFG_OFF_RESULT                  0u
+#define RS485M_CFG_OFF_LOADED_FROM_FLASH       1u
+#define RS485M_CFG_OFF_DIRTY                   2u
+#define RS485M_CFG_OFF_DIR                     3u
+#define RS485M_CFG_OFF_MICRO                   4u
+#define RS485M_CFG_OFF_SLIP_DETECT_ENABLED     5u
+#define RS485M_CFG_OFF_CRUISE_HZ               6u
+#define RS485M_CFG_OFF_START_HZ                10u
+#define RS485M_CFG_OFF_ACC_HZ_PER_S            14u
+#define RS485M_CFG_OFF_DEC_HZ_PER_S            18u
+#define RS485M_CFG_OFF_SHORT_THRESHOLD         22u
+#define RS485M_CFG_OFF_SHORT_CRUISE_HZ         26u
+#define RS485M_CFG_OFF_SHORT_START_HZ          30u
+#define RS485M_CFG_OFF_SHORT_ACC_HZ_PER_S      34u
+#define RS485M_CFG_OFF_SHORT_DEC_HZ            38u
+#define RS485M_CFG_OFF_SHORT_DEC_HZ_PER_S      RS485M_CFG_OFF_SHORT_DEC_HZ
+#define RS485M_CFG_OFF_FLASH_ADDR              42u
+#define RS485M_CFG_OFF_SAVE_DEFER_MS           46u
+#define RS485M_CFG_OFF_HOME_RELEASE_HZ         48u
+#define RS485M_CFG_OFF_HOME_FAST_HZ            52u
+#define RS485M_CFG_OFF_HOME_BACKOFF_HZ         56u
+#define RS485M_CFG_OFF_HOME_SLOW_HZ            60u
+#define RS485M_CFG_OFF_HOME_TIMEOUT_MS         64u
+
+#define RS485M_LAST_ERROR_OFF_TICK_MS          0u
+#define RS485M_LAST_ERROR_OFF_CODE             4u
+#define RS485M_LAST_ERROR_OFF_ADDR             6u
+#define RS485M_LAST_ERROR_OFF_DATA0            7u
+#define RS485M_LAST_ERROR_OFF_DATA1            8u
